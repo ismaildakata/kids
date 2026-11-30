@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#74D4FF">
+  <title>Kids Magic Draw</title>
+  <style>
+    :root {
+      --bg-cream: #FFF8E7;
+      --dock-bg: #F5E1C0;
+      --border-brown: #8C5A2B;
+      --shadow: 0 6px 0 rgba(0,0,0,.18);
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: "Comic Sans MS", "Chalkboard SE", system-ui, sans-serif;
+    }
+
+    html, body {
+      width: 100%;
+      min-width: 320px;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      background: #87CEEB;
+    }
+
+    button {
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .screen {
+      position: absolute;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      overflow: auto;
+    }
+
+    .screen.active { display: flex; }
+
+    .btn-chunky {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 4px solid #333;
+      border-radius: 24px;
+      background: #fff;
+      box-shadow: var(--shadow);
+      cursor: pointer;
+      transition: transform .1s ease, box-shadow .1s ease;
+      color: #333;
+      font-size: 20px;
+      font-weight: 700;
+    }
+
+    .btn-chunky:active {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 rgba(0,0,0,.2);
+    }
+
+    .btn-chunky:focus-visible,
+    .swatch:focus-visible,
+    .size-btn:focus-visible {
+      outline: 3px solid #1D84B5;
+      outline-offset: 3px;
+    }
+
+    /* Home */
+    #home-screen {
+      background: linear-gradient(180deg, #74D4FF 0%, #B8F2E6 100%);
+      gap: 24px;
+    }
+
+    .home-title {
+      margin: 0;
+      color: #FF595E;
+      font-size: clamp(2rem, 7vw, 3.5rem);
+      text-align: center;
+      text-shadow: 3px 3px 0 #fff, 5px 5px 0 #333;
+    }
+
+    .home-cards {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 24px;
+      width: 100%;
+    }
+
+    .home-card {
+      width: min(180px, 42vw);
+      min-height: 170px;
+      flex-direction: column;
+      gap: 10px;
+      padding: 14px;
+      font-size: 20px;
+    }
+
+    .home-card .icon { font-size: 60px; }
+
+    .gallery-btn {
+      position: absolute;
+      bottom: max(20px, env(safe-area-inset-bottom));
+      left: 20px;
+      padding: 12px 20px;
+      background: #FFCA3A;
+      font-size: 19px;
+    }
+
+    /* Picker and gallery */
+    #picker-screen, #gallery-screen {
+      justify-content: flex-start;
+      background: var(--bg-cream);
+    }
+
+    .top-nav {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      width: 100%;
+      max-width: 900px;
+      margin-bottom: 16px;
+    }
+
+    .top-nav h2 {
+      margin: 0;
+      color: #603813;
+      font-size: clamp(1.3rem, 4vw, 2rem);
+    }
+
+    .grid-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(150px, 42vw), 1fr));
+      gap: 16px;
+      width: 100%;
+      max-width: 900px;
+      overflow-y: auto;
+      padding: 8px 8px 18px;
+    }
+
+    .template-card {
+      min-height: 150px;
+      aspect-ratio: 4 / 3;
+      flex-direction: column;
+      gap: 4px;
+      padding: 10px;
+      background: #fff;
+      font-size: 56px;
+    }
+
+    .template-card small { font-size: 16px; }
+
+    .gallery-item {
+      overflow: hidden;
+      min-height: 150px;
+      padding: 8px;
+    }
+
+    .gallery-item img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      max-height: 220px;
+      object-fit: contain;
+      border-radius: 14px;
+    }
+
+    .empty-gallery {
+      grid-column: 1 / -1;
+      padding: 30px 12px;
+      color: #79532D;
+      text-align: center;
+      font-size: 20px;
+    }
+
+    /* Drawing screen */
+    #draw-screen {
+      display: none;
+      grid-template-columns: 68px minmax(0, 1fr) 68px;
+      grid-template-rows: 62px minmax(0, 1fr) 62px;
+      gap: 8px;
+      padding: 8px;
+      overflow: hidden;
+      background: #EAEAEA;
+    }
+
+    #draw-screen.active { display: grid; }
+
+    .top-bar {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .bar-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 9px;
+      border: 3px solid var(--border-brown);
+      border-radius: 22px;
+      background: var(--dock-bg);
+    }
+
+    .tool-btn {
+      display: flex;
+      flex: 0 0 auto;
+      align-items: center;
+      justify-content: center;
+      width: 48px;
+      height: 48px;
+      padding: 0;
+      border: 3px solid #333;
+      border-radius: 15px;
+      font-size: 23px;
+      line-height: 1;
+    }
+
+    .side-dock {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-evenly;
+      gap: 5px;
+      min-height: 0;
+      padding: 7px 3px;
+      border: 3px solid var(--border-brown);
+      border-radius: 24px;
+      background: var(--dock-bg);
+    }
+
+    .tool-item.selected {
+      transform: scale(1.08);
+      border-color: #FF595E;
+      background: #FFCA3A;
+    }
+
+    .swatch {
+      width: clamp(27px, 5.5vh, 44px);
+      height: clamp(27px, 5.5vh, 44px);
+      flex: 0 0 auto;
+      border: 4px solid #fff;
+      border-radius: 50%;
+      box-shadow: 0 3px 0 rgba(0,0,0,.3);
+      cursor: pointer;
+    }
+
+    .swatch.selected {
+      transform: scale(1.12);
+      border-color: #333;
+    }
+
+    .canvas-wrapper {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      min-width: 0;
+      min-height: 0;
+      overflow: hidden;
+      border: 4px solid #333;
+      border-radius: 22px;
+      background: #fff;
+      box-shadow: inset 0 0 12px rgba(0,0,0,.1);
+    }
+
+    canvas {
+      position: absolute;
+      inset: 0;
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    #draw-canvas {
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    #outline-canvas { pointer-events: none; }
+
+    .bottom-bar {
+      grid-column: 2 / 3;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(10px, 3vw, 24px);
+      min-width: 0;
+      padding: 4px 8px;
+      border: 3px solid var(--border-brown);
+      border-radius: 24px;
+      background: var(--dock-bg);
+    }
+
+    .size-btn {
+      display: flex;
+      flex: 0 0 auto;
+      align-items: center;
+      justify-content: center;
+      width: 42px;
+      height: 42px;
+      padding: 0;
+      border: 3px solid #333;
+      border-radius: 50%;
+      background: #fff;
+      cursor: pointer;
+    }
+
+    .size-btn.selected {
+      transform: scale(1.1);
+      background: #FFCA3A;
+    }
+
+    .dot { border-radius: 50%; background: #333; }
+
+    @media (max-width: 520px) {
+      #draw-screen {
+        grid-template-columns: 48px minmax(0, 1fr) 48px;
+        grid-template-rows: 54px minmax(0, 1fr) 54px;
+        gap: 5px;
+        padding: 5px;
+      }
+
+      .bar-group { gap: 4px; padding: 3px 5px; border-width: 2px; }
+      .tool-btn { width: 38px; height: 38px; border-width: 2px; border-radius: 12px; font-size: 19px; }
+      .side-dock { border-width: 2px; border-radius: 17px; padding: 4px 2px; }
+      .swatch { border-width: 3px; }
+      .bottom-bar { gap: 8px; border-width: 2px; padding: 3px; }
+      .size-btn { width: 36px; height: 36px; border-width: 2px; }
+      .gallery-btn { left: 12px; bottom: max(12px, env(safe-area-inset-bottom)); }
+    }
+
+    @media (max-height: 520px) {
+      #draw-screen {
+        grid-template-rows: 48px minmax(0, 1fr) 48px;
+        gap: 4px;
+        padding: 4px;
+      }
+      .tool-btn { width: 36px; height: 36px; }
+      .swatch { width: 25px; height: 25px; border-width: 2px; }
+      .size-btn { width: 32px; height: 32px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Home screen -->
+  <main id="home-screen" class="screen active">
+    <h1 class="home-title">🎨 Magic Draw!</h1>
+    <div class="home-cards">
+      <button class="btn-chunky home-card" type="button" onclick="startBlankCanvas()">
+        <span class="icon">🖌️</span><span>Blank Page</span>
+      </button>
+      <button class="btn-chunky home-card" type="button" onclick="showScreen('picker-screen')">
+        <span class="icon">🦁</span><span>Coloring Book</span>
+      </button>
+    </div>
+    <button class="btn-chunky gallery-btn" type="button" onclick="openGallery()">🖼️ My Art</button>
+  </main>
+
+  <!-- Coloring template picker -->
+  <section id="picker-screen" class="screen">
+    <div class="top-nav">
+      <button class="btn-chunky tool-btn" type="button" style="background:#FF595E;color:#fff" onclick="showScreen('home-screen')" aria-label="Go back">⬅️</button>
+      <h2>Pick a Picture!</h2>
+    </div>
+    <div class="grid-cards">
+      <button class="btn-chunky template-card" type="button" onclick="startTemplate('sun')">☀️<small>Happy Sun</small></button>
+      <button class="btn-chunky template-card" type="button" onclick="startTemplate('house')">🏠<small>Cozy House</small></button>
+      <button class="btn-chunky template-card" type="button" onclick="startTemplate('cat')">🐱<small>Cute Cat</small></button>
+      <button class="btn-chunky template-card" type="button" onclick="startTemplate('rocket')">🚀<small>Space Rocket</small></button>
+    </div>
+  </section>
+
+  <!-- Saved artwork gallery -->
+  <section id="gallery-screen" class="screen">
+    <div class="top-nav">
+      <button class="btn-chunky tool-btn" type="button" style="background:#FF595E;color:#fff" onclick="showScreen('home-screen')" aria-label="Go back">⬅️</button>
+      <h2>My Saved Art</h2>
+    </div>
+    <div id="gallery-grid" class="grid-cards"></div>
+  </section>
+
+  <!-- Drawing workspace -->
+  <section id="draw-screen" class="screen">
+    <div class="top-bar">
+      <div class="bar-group">
+        <button class="btn-chunky tool-btn" type="button" style="background:#FF595E;color:#fff" onclick="showScreen('home-screen')" aria-label="Home">⬅️</button>
+        <button class="btn-chunky tool-btn" type="button" style="background:#FFCA3A" onclick="undo()" aria-label="Undo">↩️</button>
+        <button class="btn-chunky tool-btn" type="button" style="background:#FFCA3A" onclick="redo()" aria-label="Redo">↪️</button>
+      </div>
+      <div class="bar-group">
+        <button class="btn-chunky tool-btn" type="button" style="background:#4D96FF;color:#fff" onclick="clearCanvas()" aria-label="Clear canvas">🗑️</button>
+        <button class="btn-chunky tool-btn" type="button" style="background:#6BCB77;color:#fff" onclick="saveDrawing()" aria-label="Save drawing">📸</button>
+      </div>
+    </div>
+
+    <div class="side-dock" id="tool-dock" aria-label="Drawing tools">
+      <button class="btn-chunky tool-btn tool-item selected" type="button" data-tool="marker" aria-label="Marker">🖊️</button>
+      <button class="btn-chunky tool-btn tool-item" type="button" data-tool="crayon" aria-label="Crayon">🖍️</button>
+      <button class="btn-chunky tool-btn tool-item" type="button" data-tool="magic" aria-label="Rainbow brush">🪄</button>
+      <button class="btn-chunky tool-btn tool-item" type="button" data-tool="stamp" aria-label="Star stamp">⭐</button>
+      <button class="btn-chunky tool-btn tool-item" type="button" data-tool="eraser" aria-label="Eraser">🧽</button>
+    </div>
+
+    <div class="canvas-wrapper" id="canvas-container">
+      <canvas id="draw-canvas"></canvas>
+      <canvas id="outline-canvas"></canvas>
+    </div>
+
+    <div class="side-dock" id="color-dock" aria-label="Choose a colour">
+      <button class="swatch selected" type="button" style="background:#E63946" data-color="#E63946" aria-label="Red"></button>
+      <button class="swatch" type="button" style="background:#1D84B5" data-color="#1D84B5" aria-label="Blue"></button>
+      <button class="swatch" type="button" style="background:#FFD166" data-color="#FFD166" aria-label="Yellow"></button>
+      <button class="swatch" type="button" style="background:#06D6A0" data-color="#06D6A0" aria-label="Green"></button>
+      <button class="swatch" type="button" style="background:#8338EC" data-color="#8338EC" aria-label="Purple"></button>
+      <button class="swatch" type="button" style="background:#FB5607" data-color="#FB5607" aria-label="Orange"></button>
+      <button class="swatch" type="button" style="background:#2B2D42" data-color="#2B2D42" aria-label="Dark"></button>
+    </div>
+
+    <div class="bottom-bar" id="size-dock" aria-label="Brush size">
+      <button class="size-btn selected" type="button" data-size="8" aria-label="Small brush"><span class="dot" style="width:8px;height:8px"></span></button>
+      <button class="size-btn" type="button" data-size="18" aria-label="Medium brush"><span class="dot" style="width:17px;height:17px"></span></button>
+      <button class="size-btn" type="button" data-size="30" aria-label="Large brush"><span class="dot" style="width:26px;height:26px"></span></button>
+    </div>
+  </section>
+
+  <script>
+    "use strict";
+
+    const drawCanvas = document.getElementById("draw-canvas");
+    const outlineCanvas = document.getElementById("outline-canvas");
+    const canvasContainer = document.getElementById("canvas-container");
+    const ctx = drawCanvas.getContext("2d");
+    const oCtx = outlineCanvas.getContext("2d");
+
+    let currentColor = "#E63946";
+    let brushSize = 8;
+    let currentTool = "marker";
+    let currentTemplate = null;
+    let isDrawing = false;
+    let lastPoint = null;
+    let strokeNumber = 0;
+    let undoStack = [];
+    let redoStack = [];
+    let canvasDpr = 1;
+
+    function playPop(frequency = 500, duration = 0.08) {
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return;
+        const audio = new AudioContextClass();
+        const oscillator = audio.createOscillator();
+        const gain = audio.createGain();
+        oscillator.type = "sine";
+        oscillator.frequency.value = frequency;
+        gain.gain.setValueAtTime(0.08, audio.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + duration);
+        oscillator.connect(gain);
+        gain.connect(audio.destination);
+        oscillator.start();
+        oscillator.stop(audio.currentTime + duration);
+        oscillator.onended = () => audio.close();
+      } catch (_) {
+        // Sound is optional; drawing still works if audio is unavailable.
+      }
+    }
+
+    function showScreen(screenId) {
+      document.querySelectorAll(".screen").forEach(screen => screen.classList.remove("active"));
+      const screen = document.getElementById(screenId);
+      if (screen) screen.classList.add("active");
+
+      if (screenId === "draw-screen") {
+        requestAnimationFrame(() => {
+          resizeCanvases();
+          if (undoStack.length === 0) saveState();
+        });
+      }
+    }
+
+    function startBlankCanvas() {
+      currentTemplate = null;
+      showScreen("draw-screen");
+      requestAnimationFrame(() => {
+        resizeCanvases();
+        clearCanvas(false);
+      });
+    }
+
+    function startTemplate(type) {
+      currentTemplate = type;
+      showScreen("draw-screen");
+      requestAnimationFrame(() => {
+        resizeCanvases();
+        clearCanvas(false);
+        drawTemplate(type);
+        saveState();
+      });
+    }
+
+    function resizeCanvases() {
+      const rect = canvasContainer.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+
+      const oldWidth = drawCanvas.width;
+      const oldHeight = drawCanvas.height;
+      const oldImage = oldWidth && oldHeight ? drawCanvas.toDataURL() : null;
+
+      canvasDpr = Math.min(window.devicePixelRatio || 1, 2);
+      const width = Math.round(rect.width * canvasDpr);
+      const height = Math.round(rect.height * canvasDpr);
+
+      if (drawCanvas.width === width && drawCanvas.height === height) return;
+
+      drawCanvas.width = width;
+      drawCanvas.height = height;
+      outlineCanvas.width = width;
+      outlineCanvas.height = height;
+
+      ctx.setTransform(canvasDpr, 0, 0, canvasDpr, 0, 0);
+      oCtx.setTransform(canvasDpr, 0, 0, canvasDpr, 0, 0);
+
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fillRect(0, 0, rect.width, rect.height);
+
+      if (oldImage) {
+        const image = new Image();
+        image.onload = () => {
+          ctx.drawImage(image, 0, 0, rect.width, rect.height);
+          if (currentTemplate) drawTemplate(currentTemplate);
+          saveState();
+        };
+        image.src = oldImage;
+      } else if (currentTemplate) {
+        drawTemplate(currentTemplate);
+      }
+    }
+
+    function getCanvasSize() {
+      const rect = canvasContainer.getBoundingClientRect();
+      return { width: rect.width, height: rect.height };
+    }
+
+    function drawTemplate(type) {
+      const { width, height } = getCanvasSize();
+      const cx = width / 2;
+      const cy = height / 2;
+      const scale = Math.min(width / 420, height / 340, 1.15);
+
+      oCtx.clearRect(0, 0, width, height);
+      oCtx.save();
+      oCtx.translate(cx, cy);
+      oCtx.scale(scale, scale);
+      oCtx.translate(-cx, -cy);
+      oCtx.strokeStyle = "#333333";
+      oCtx.lineWidth = 5;
+      oCtx.lineCap = "round";
+      oCtx.lineJoin = "round";
+
+      if (type === "sun") {
+        const radius = 72;
+        oCtx.beginPath();
+        oCtx.arc(cx, cy, radius, 0, Math.PI * 2);
+        oCtx.stroke();
+        for (let angle = 0; angle < Math.PI * 2; angle += Math.PI / 4) {
+          const x1 = cx + Math.cos(angle) * 92;
+          const y1 = cy + Math.sin(angle) * 92;
+          const x2 = cx + Math.cos(angle) * 125;
+          const y2 = cy + Math.sin(angle) * 125;
+          oCtx.beginPath();
+          oCtx.moveTo(x1, y1);
+          oCtx.lineTo(x2, y2);
+          oCtx.stroke();
+        }
+        oCtx.beginPath();
+        oCtx.arc(cx - 25, cy - 12, 6, 0, Math.PI * 2);
+        oCtx.arc(cx + 25, cy - 12, 6, 0, Math.PI * 2);
+        oCtx.stroke();
+        oCtx.beginPath();
+        oCtx.arc(cx, cy + 8, 28, 0.15, Math.PI - 0.15);
+        oCtx.stroke();
+      } else if (type === "house") {
+        oCtx.strokeRect(cx - 95, cy - 20, 190, 135);
+        oCtx.beginPath();
+        oCtx.moveTo(cx - 115, cy - 20);
+        oCtx.lineTo(cx, cy - 120);
+        oCtx.lineTo(cx + 115, cy - 20);
+        oCtx.closePath();
+        oCtx.stroke();
+        oCtx.strokeRect(cx - 25, cy + 45, 50, 70);
+        oCtx.strokeRect(cx - 75, cy + 5, 38, 38);
+        oCtx.strokeRect(cx + 37, cy + 5, 38, 38);
+      } else if (type === "cat") {
+        oCtx.beginPath();
+        oCtx.arc(cx, cy + 15, 82, 0, Math.PI * 2);
+        oCtx.moveTo(cx - 65, cy - 40);
+        oCtx.lineTo(cx - 78, cy - 125);
+        oCtx.lineTo(cx - 5, cy - 82);
+        oCtx.moveTo(cx + 65, cy - 40);
+        oCtx.lineTo(cx + 78, cy - 125);
+        oCtx.lineTo(cx + 5, cy - 82);
+        oCtx.stroke();
+        oCtx.beginPath();
+        oCtx.arc(cx - 28, cy + 5, 6, 0, Math.PI * 2);
+        oCtx.arc(cx + 28, cy + 5, 6, 0, Math.PI * 2);
+        oCtx.stroke();
+        oCtx.beginPath();
+        oCtx.moveTo(cx, cy + 25);
+        oCtx.lineTo(cx - 9, cy + 35);
+        oCtx.lineTo(cx + 9, cy + 35);
+        oCtx.closePath();
+        oCtx.stroke();
+        oCtx.beginPath();
+        oCtx.moveTo(cx - 18, cy + 40);
+        oCtx.quadraticCurveTo(cx, cy + 60, cx + 18, cy + 40);
+        oCtx.moveTo(cx - 38, cy + 35);
+        oCtx.lineTo(cx - 105, cy + 20);
+        oCtx.moveTo(cx - 38, cy + 48);
+        oCtx.lineTo(cx - 105, cy + 55);
+        oCtx.moveTo(cx + 38, cy + 35);
+        oCtx.lineTo(cx + 105, cy + 20);
+        oCtx.moveTo(cx + 38, cy + 48);
+        oCtx.lineTo(cx + 105, cy + 55);
+        oCtx.stroke();
+      } else if (type === "rocket") {
+        oCtx.beginPath();
+        oCtx.moveTo(cx, cy - 135);
+        oCtx.quadraticCurveTo(cx + 75, cy - 75, cx + 55, cy + 55);
+        oCtx.lineTo(cx - 55, cy + 55);
+        oCtx.quadraticCurveTo(cx - 75, cy - 75, cx, cy - 135);
+        oCtx.stroke();
+        oCtx.beginPath();
+        oCtx.arc(cx, cy - 25, 23, 0, Math.PI * 2);
+        oCtx.stroke();
+        oCtx.beginPath();
+        oCtx.moveTo(cx - 52, cy + 20);
+        oCtx.lineTo(cx - 105, cy + 95);
+        oCtx.lineTo(cx - 48, cy + 72);
+        oCtx.moveTo(cx + 52, cy + 20);
+        oCtx.lineTo(cx + 105, cy + 95);
+        oCtx.lineTo(cx + 48, cy + 72);
+        oCtx.stroke();
+        oCtx.beginPath();
+        oCtx.moveTo(cx - 25, cy + 55);
+        oCtx.lineTo(cx - 12, cy + 105);
+        oCtx.lineTo(cx, cy + 80);
+        oCtx.lineTo(cx + 12, cy + 105);
+        oCtx.lineTo(cx + 25, cy + 55);
+        oCtx.stroke();
+      }
+      oCtx.restore();
+    }
+
+    function saveState() {
+      if (!drawCanvas.width || !drawCanvas.height) return;
+      undoStack.push(drawCanvas.toDataURL("image/png"));
+      if (undoStack.length > 40) undoStack.shift();
+      redoStack = [];
+    }
+
+    function restoreState(dataUrl) {
+      const image = new Image();
+      image.onload = () => {
+        const { width, height } = getCanvasSize();
+        ctx.clearRect(0, 0, width, height);
+        ctx.drawImage(image, 0, 0, width, height);
+      };
+      image.src = dataUrl;
+    }
+
+    function undo() {
+      if (undoStack.length <= 1) return;
+      redoStack.push(undoStack.pop());
+      restoreState(undoStack[undoStack.length - 1]);
+      playPop(360, 0.08);
+    }
+
+    function redo() {
+      if (!redoStack.length) return;
+      const state = redoStack.pop();
+      undoStack.push(state);
+      restoreState(state);
+      playPop(440, 0.08);
+    }
+
+    function clearCanvas(sound = true) {
+      if (sound) playPop(300, 0.15);
+      const { width, height } = getCanvasSize();
+      ctx.clearRect(0, 0, width, height);
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fillRect(0, 0, width, height);
+      undoStack = [];
+      redoStack = [];
+      saveState();
+    }
+
+    function getPointerPosition(event) {
+      const rect = drawCanvas.getBoundingClientRect();
+      return { x: event.clientX - rect.left, y: event.clientY - rect.top };
+    }
+
+    function drawSegment(from, to) {
+      const size = brushSize;
+      ctx.save();
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+
+      if (currentTool === "eraser") {
+        ctx.globalCompositeOperation = "destination-out";
+        ctx.strokeStyle = "rgba(0,0,0,1)";
+        ctx.lineWidth = size * 2.5;
+      } else {
+        ctx.globalCompositeOperation = "source-over";
+        ctx.strokeStyle = currentTool === "magic"
+          ? `hsl(${(strokeNumber * 13) % 360}, 90%, 55%)`
+          : currentColor;
+        ctx.lineWidth = currentTool === "crayon" ? size * 1.5 : size;
+        if (currentTool === "crayon") ctx.globalAlpha = 0.55;
+      }
+
+      ctx.beginPath();
+      ctx.moveTo(from.x, from.y);
+      ctx.lineTo(to.x, to.y);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function addStamp(point) {
+      ctx.save();
+      ctx.fillStyle = currentColor;
+      ctx.font = `${Math.max(24, brushSize * 3)}px sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("⭐", point.x, point.y);
+      ctx.restore();
+    }
+
+    drawCanvas.addEventListener("pointerdown", event => {
+      if (!document.getElementById("draw-screen").classList.contains("active")) return;
+      event.preventDefault();
+      drawCanvas.setPointerCapture(event.pointerId);
+      isDrawing = true;
+      lastPoint = getPointerPosition(event);
+      strokeNumber++;
+
+      if (currentTool === "stamp") {
+        addStamp(lastPoint);
+        isDrawing = false;
+        saveState();
+        return;
+      }
+
+      drawSegment(lastPoint, { x: lastPoint.x + 0.01, y: lastPoint.y + 0.01 });
+    });
+
+    drawCanvas.addEventListener("pointermove", event => {
+      if (!isDrawing || !lastPoint) return;
+      event.preventDefault();
+      const point = getPointerPosition(event);
+      drawSegment(lastPoint, point);
+      lastPoint = point;
+    });
+
+    function finishStroke() {
+      if (!isDrawing) return;
+      isDrawing = false;
+      lastPoint = null;
+      saveState();
+    }
+
+    drawCanvas.addEventListener("pointerup", finishStroke);
+    drawCanvas.addEventListener("pointercancel", finishStroke);
+    drawCanvas.addEventListener("lostpointercapture", finishStroke);
+
+    document.getElementById("tool-dock").addEventListener("click", event => {
+      const button = event.target.closest("[data-tool]");
+      if (!button) return;
+      currentTool = button.dataset.tool;
+      document.querySelectorAll(".tool-item").forEach(item => item.classList.toggle("selected", item === button));
+      playPop(520, 0.06);
+    });
+
+    document.getElementById("color-dock").addEventListener("click", event => {
+      const swatch = event.target.closest("[data-color]");
+      if (!swatch) return;
+      currentColor = swatch.dataset.color;
+      document.querySelectorAll(".swatch").forEach(item => item.classList.toggle("selected", item === swatch));
+      if (currentTool === "eraser") {
+        currentTool = "marker";
+        document.querySelectorAll(".tool-item").forEach(item => item.classList.toggle("selected", item.dataset.tool === "marker"));
+      }
+    });
+
+    document.getElementById("size-dock").addEventListener("click", event => {
+      const button = event.target.closest("[data-size]");
+      if (!button) return;
+      brushSize = Number(button.dataset.size);
+      document.querySelectorAll(".size-btn").forEach(item => item.classList.toggle("selected", item === button));
+    });
+
+    function saveDrawing() {
+      playPop(800, 0.2);
+      const merged = document.createElement("canvas");
+      merged.width = drawCanvas.width;
+      merged.height = drawCanvas.height;
+      const mergedCtx = merged.getContext("2d");
+      mergedCtx.fillStyle = "#FFFFFF";
+      mergedCtx.fillRect(0, 0, merged.width, merged.height);
+      mergedCtx.drawImage(drawCanvas, 0, 0);
+      mergedCtx.drawImage(outlineCanvas, 0, 0);
+
+      try {
+        const saved = JSON.parse(localStorage.getItem("kids_art") || "[]");
+        saved.unshift(merged.toDataURL("image/png"));
+        localStorage.setItem("kids_art", JSON.stringify(saved.slice(0, 12)));
+        alert("📸 Saved to My Art!");
+      } catch (error) {
+        alert("Sorry, this drawing could not be saved. Your browser storage may be full.");
+      }
+    }
+
+    function openGallery() {
+      showScreen("gallery-screen");
+      const grid = document.getElementById("gallery-grid");
+      let saved = [];
+      try {
+        saved = JSON.parse(localStorage.getItem("kids_art") || "[]");
+      } catch (_) {
+        saved = [];
+      }
+
+      if (!saved.length) {
+        grid.innerHTML = '<div class="empty-gallery">No drawings yet! Go make some art! 🎨</div>';
+        return;
+      }
+
+      grid.replaceChildren();
+      saved.forEach((src, index) => {
+        const card = document.createElement("div");
+        card.className = "btn-chunky template-card gallery-item";
+        const image = document.createElement("img");
+        image.src = src;
+        image.alt = `Saved drawing ${index + 1}`;
+        card.appendChild(image);
+        grid.appendChild(card);
+      });
+    }
+
+    window.addEventListener("resize", () => {
+      if (document.getElementById("draw-screen").classList.contains("active")) {
+        resizeCanvases();
+      }
+    });
+
+    // Prepare the drawing surface when the page first opens.
+    window.addEventListener("load", () => {
+      resizeCanvases();
+      clearCanvas(false);
+    });
+  </script>
+</body>
+</html>
